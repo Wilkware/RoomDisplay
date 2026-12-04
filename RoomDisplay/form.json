@@ -562,6 +562,7 @@
                         },
                         {
                             "type": "PopupButton",
+                            "name": "MappingTransfer",
                             "caption": "Transfer",
                             "popup": {
                                 "caption": "Transfer",
@@ -582,12 +583,14 @@
                                             },
                                             {
                                                 "type": "Button",
+                                                "name": "MappingExport",
                                                 "caption": "Export",
-                                                "link": true,
+                                                "download": "objects.json",
                                                 "onClick": [
                                                     "$list= [];",
                                                     "foreach ($Objects as $line) { if($line['_']) $list[] = $line;};",
-                                                    "echo \"../hook/plate$id?\" . http_build_query(['file'=> 'objects', 'list' => json_encode($list)]);"
+                                                    "if (empty($list)) { IPS_RequestAction($id,'MappingEmpty',''); return; }",
+                                                    "echo 'data:application/json;base64,' . base64_encode(json_encode($list));"
                                                 ]
                                             }
                                         ]

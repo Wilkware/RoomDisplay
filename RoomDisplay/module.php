@@ -259,7 +259,7 @@ class RoomDisplay extends IPSModuleStrict
         // Linked objects are only accessible after kernel start
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
 
-        if ((float) IPS_GetKernelVersion() < 8.2) {
+        if ((float) IPS_GetKernelVersion() < 8.2 && method_exists($this, 'ConnectParent')) {
             $this->ConnectParent(self::GUID_MQTT_IO);
         }
 
@@ -360,6 +360,15 @@ class RoomDisplay extends IPSModuleStrict
             }
             $this->ModifyFormElement($form['actions'], 'DisplayScreenshot', $enable);
         }
+        // Export file name with date and device prefix
+        $download = $this->DownloadName('objects.json', false);
+        $this->ModifyFormElement($form['elements'], 'MappingTransfer', function (array &$element) use ($download): void
+        {
+            $this->ModifyFormElement($element['popup']['items'], 'MappingExport', function (array &$button) use ($download): void
+            {
+                $button['download'] = $download;
+            });
+        });
         // Extract Version
         $ins = IPS_GetInstance($this->InstanceID);
         $mod = IPS_GetModule($ins['ModuleInfo']['ModuleID']);
@@ -542,6 +551,9 @@ class RoomDisplay extends IPSModuleStrict
             case 'MappingTransfer':
                 $this->TransferMapping($value);
                 break;
+            case 'MappingEmpty':
+                $this->EchoMessage('No entry selected from the object list!');
+                break;
             case 'SwitchPage':
                 $this->PageSwitch();
                 break;
@@ -713,19 +725,13 @@ class RoomDisplay extends IPSModuleStrict
         $file = $_GET['file'] ?? '';
         $ip = $this->ReadPropertyString('IP');
         // Download the file
-        if (empty($ip) && ($file != 'objects')) {
+        if (empty($ip)) {
             $this->EchoMessage('No IP adress filed!');
             return;
         }
         // Prepeare file output
-        $download = '';
         $timeout = self::HTTP_TIMEOUT_REQUEST;
         switch ($file) {
-            case 'objects':
-                $filename = 'objects.json';
-                $contenttype = 'Content-Type: application/json; charset=utf-8';
-                $download = $_GET['list'] ?? '';
-                break;
             case 'pages':
                 $filename = 'pages.jsonl';
                 $contenttype = 'Content-Type: application/json; charset=utf-8';
@@ -739,16 +745,12 @@ class RoomDisplay extends IPSModuleStrict
             default:
                 return;
         }
-        // Downloads get date and device name as prefix (e.g. 20261011_plate01_pages.jsonl), screenshots also the time
-        $device = preg_replace('/[^A-Za-z0-9_-]+/', '', $this->ReadPropertyString('Hostname'));
-        $attachment = date(($file == 'screenshot') ? 'Ymd_Hi' : 'Ymd') . '_' . ($device !== '' ? $device . '_' : '') . $filename;
+        $attachment = $this->DownloadName($filename, $file == 'screenshot');
         // Download it
-        if ($file != 'objects') {
-            $download = $this->HttpRequest('http://' . $ip . '/' . $filename . '?download=true', null, [], $timeout);
-            if ($download === false) {
-                $this->EchoMessage('Error during download file!');
-                return;
-            }
+        $download = $this->HttpRequest('http://' . $ip . '/' . $filename . '?download=true', null, [], $timeout);
+        if ($download === false) {
+            $this->EchoMessage('Error during download file!');
+            return;
         }
         // Output headers so that the file is downloaded rather than displayed
         header($contenttype);
@@ -1822,6 +1824,20 @@ class RoomDisplay extends IPSModuleStrict
     }
 
     /**
+     * Build a download file name with date and device name as prefix (e.g. 20261011_plate01_pages.jsonl).
+     *
+     * @param string $filename Base file name
+     * @param bool $time If true, the time is added to the date (e.g. for screenshots)
+     *
+     * @return string Prefixed file name
+     */
+    private function DownloadName(string $filename, bool $time): string
+    {
+        $device = preg_replace('/[^A-Za-z0-9_-]+/', '', $this->ReadPropertyString('Hostname'));
+        return date($time ? 'Ymd_Hi' : 'Ymd') . '_' . ($device !== '' ? $device . '_' : '') . $filename;
+    }
+
+    /**
      * Transfer a list of entries between instances.
      *
      * @param string $value json encoded list (file content)
@@ -1830,16 +1846,26 @@ class RoomDisplay extends IPSModuleStrict
      */
     private function TransferMapping(string $value): void
     {
+        if ($value === '') {
+            $this->EchoMessage('No file selected!');
+            return;
+        }
         $json = base64_decode($value);
         $list = json_decode($json, true);
         $this->LogDebug(__FUNCTION__, json_last_error_msg());
         $this->LogDebug(__FUNCTION__, $this->Stringify($list));
 
-        if (!empty($list)) {
-            $objects = json_decode($this->ReadPropertyString('Objects'), true);
-            $list = array_merge($objects, $list);
-            $this->UpdateFormField('Objects', 'values', json_encode($list));
+        if (!is_array($list) || !array_is_list($list)) {
+            $this->EchoMessage('The file does not contain a valid object list!');
+            return;
         }
+        if (empty($list)) {
+            $this->EchoMessage('The file does not contain any entries!');
+            return;
+        }
+        $objects = json_decode($this->ReadPropertyString('Objects'), true);
+        $list = array_merge($objects, $list);
+        $this->UpdateFormField('Objects', 'values', json_encode($list));
     }
 
     /**

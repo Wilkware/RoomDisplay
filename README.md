@@ -3,7 +3,7 @@
 [![Home](https://img.shields.io/badge/Home-wilkware.de-0b1830.svg?style=flat-square)](https://wilkware.de/module/raumdisplay/)
 [![Version](https://img.shields.io/badge/Symcon-PHP--Modul-red.svg?style=flat-square)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Product](https://img.shields.io/badge/Symcon%20Version-8.1-blue.svg?style=flat-square)](https://www.symcon.de/produkt/)
-[![Version](https://img.shields.io/badge/Modul%20Version-5.0.20261011-orange.svg?style=flat-square)](https://github.com/Wilkware/RoomDisplay)
+[![Version](https://img.shields.io/badge/Modul%20Version-5.0.20261030-orange.svg?style=flat-square)](https://github.com/Wilkware/RoomDisplay)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg?style=flat-square)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Actions](https://img.shields.io/github/actions/workflow/status/wilkware/RoomDisplay/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/Wilkware/RoomDisplay/actions)
 
@@ -364,10 +364,12 @@ __Beispiel__: `WWXRD_SendJSONL(12345, ['page' => 1,'id' => 99),'obj' => 'msgbox'
 
 ### 9. Versionshistorie
 
-v5.0.20261011
+v5.0.20261030
 * _NEU_: Weiterleitung an ein Skript wahlweise für zugeordnete, nicht zugeordnete oder alle Objekte
 * _NEU_: Rückmeldung beim Hochladen des Seitenlayouts (erfolgreich oder Fehler)
 * _NEU_: Downloads mit Datum und Gerätenamen im Dateinamen (JJJJMMTT_Gerät_pages.jsonl, JJJJMMTT_Gerät_objects.json, JJJJMMTT_HHMM_Gerät_screenshot.bmp)
+* _NEU_: Export der Objektliste direkt aus dem Formular (ohne WebHook), Hinweis bei leerer Auswahl
+* _NEU_: Import prüft die Datei (keine Auswahl, ungültiges Format, leere Liste)
 * _FIX_: Sicherheitslücke bei Berechnungen geschlossen – Texte vom Display können keinen Code mehr ausführen
 * _FIX_: Werte mit Hochkomma (z.B. "Kinder's") führen in Berechnungen nicht mehr zu Fehlern
 * _FIX_: Keine falschen Fehlermeldungen mehr im Log bei Objekten, die mit einem Skript verknüpft sind
@@ -378,6 +380,7 @@ v5.0.20261011
 * _FIX_: Unerwartete Nachrichten vom Display führen nicht mehr zu Fehlern
 * _FIX_: Leere Auswahlfelder (Objekt, Skript) werden korrekt ignoriert
 * _FIX_: Verknüpfte Objekte werden erst nach dem Systemstart geprüft (kein falscher Fehlerstatus beim Neustart)
+* _FIX_: Instanz lässt sich unter Symcon 8.1 wieder anlegen (Verbindung zum MQTT Server dort ggf. manuell herstellen)
 * _FIX_: Darstellungen der Statusvariablen bereinigt (nur noch notwendige Parameter)
 * _FIX_: Umrechnung `-1` verhindert jetzt auch bei Variablenänderungen das Senden an das Display
 * _FIX_: Ausdrücke ohne Platzhalter liefern feste Werte mit richtigem Typ (z. B. `true`, `1`, `['Ja', 'Nein']` für MessageBox-Buttons), sonst Text
